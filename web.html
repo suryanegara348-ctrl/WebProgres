@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>30 Days Progress Tracker Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-success: #22c55e;
+            --border: #334155;
+            --glass: rgba(30, 41, 59, 0.7);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 2rem;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo { font-size: 1.5rem; font-weight: 800; }
+        .logo span { color: var(--primary); }
+
+        /* Stats Section */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-dark);
+            padding: 1.5rem;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .progress-wrapper {
+            height: 10px;
+            background: #334155;
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* Main Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 2rem;
+        }
+
+        .calendar-card {
+            background: var(--card-dark);
+            padding: 1.5rem;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .grid-30 {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 10px;
+        }
+
+        .day-box {
+            aspect-ratio: 1;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .day-box:hover { border-color: var(--primary); transform: scale(1.05); }
+        .day-box.active { background: var(--primary); border-color: var(--primary); }
+        .day-box.completed { border-color: var(--accent-success); color: var(--accent-success); }
+
+        /* Detail Panel */
+        .detail-panel { display: flex; flex-direction: column; gap: 1.5rem; }
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .habit-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+        }
+
+        .habit-item input { margin-right: 12px; accent-color: var(--primary); width: 18px; height: 18px; }
+
+        .mood-btns { display: flex; justify-content: space-between; margin-top: 10px; }
+        .mood-btn {
+            font-size: 1.5rem;
+            background: none;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .mood-btn.selected { background: rgba(99, 102, 241, 0.2); border-color: var(--primary); }
+
+        .btn-save {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .btn-save:hover { background: var(--primary-hover); }
+
+        #save-status {
+            text-align: center;
+            color: var(--accent-success);
+            font-size: 0.8rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        @media (max-width: 800px) { .main-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo">30DAYS<span>PRO</span></div>
+        <button onclick="resetData()" style="background:none; border:1px solid var(--border); color:white; padding:5px 10px; border-radius:5px; cursor:pointer;">Reset</button>
+    </header>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <p style="color:var(--text-muted)">Total Progress</p>
+            <div class="progress-wrapper"><div id="bar" class="progress-fill"></div></div>
+            <span id="percent-text">0%</span>
+        </div>
+        <div class="stat-card">
+            <p style="color:var(--text-muted)">Current Streak</p>
+            <h2 id="streak-text">0 Hari</h2>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <div class="calendar-card">
+            <h2 style="margin-bottom:1rem;">Roadmap</h2>
+            <div class="grid-30" id="grid"></div>
+        </div>
+
+        <div class="detail-panel">
+            <div class="glass-card">
+                <h2 id="day-title">Pilih Hari</h2>
+                <div id="habit-list" style="margin-top:1rem;"></div>
+                
+                <p style="margin-top:1.5rem; color:var(--text-muted);">Mood Hari Ini:</p>
+                <div class="mood-btns" id="mood-box">
+                    <button class="mood-btn" onclick="setMood('😄')">😄</button>
+                    <button class="mood-btn" onclick="setMood('🙂')">🙂</button>
+                    <button class="mood-btn" onclick="setMood('😐')">😐</button>
+                    <button class="mood-btn" onclick="setMood('😞')">😞</button>
+                    <button class="mood-btn" onclick="setMood('😡')">😡</button>
+                </div>
+
+                <button class="btn-save" onclick="saveDay()">Simpan Progres</button>
+                <p id="save-status">Tersimpan!</p>
+            </div>
+
+            <div class="glass-card">
+                <canvas id="moodChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const habits = ["Atur rokok", "Nabung min 10K", "Push up pagi 10x", "Squat pagi 10x", "Push up sore 10x", "Squat sore 10x", "Tidur < 23.00", "Bangun < 06.00"];
+    let db = JSON.parse(localStorage.getItem('habitProDB')) || {};
+    let currentDay = 1;
+    let chart;
+
+    function init() {
+        renderGrid();
+        loadDay(1);
+        initChart();
+        updateStats();
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        for(let i=1; i<=30; i++) {
+            const div = document.createElement('div');
+            div.className = `day-box ${i===currentDay?'active':''} ${db[i]?.done?'completed':''}`;
+            div.innerText = i;
+            div.onclick = () => loadDay(i);
+            grid.appendChild(div);
+        }
+    }
+
+    function loadDay(day) {
+        currentDay = day;
+        document.getElementById('day-title').innerText = `Hari ke-${day}`;
+        const list = document.getElementById('habit-list');
+        list.innerHTML = '';
+        
+        if(!db[day]) db[day] = { habits: {}, mood: '😐', done: false };
+        
+        habits.forEach(h => {
+            const checked = db[day].habits[h] || false;
+            list.innerHTML += `
+                <div class="habit-item" onclick="toggleHabit('${h}')">
+                    <input type="checkbox" ${checked?'checked':''}>
+                    <span>${h}</span>
+                </div>
+            `;
+        });
+
+        document.querySelectorAll('.mood-btn').forEach(b => {
+            b.classList.toggle('selected', b.innerText === db[day].mood);
+        });
+        renderGrid();
+    }
+
+    function toggleHabit(h) {
+        db[currentDay].habits[h] = !db[currentDay].habits[h];
+        loadDay(currentDay);
+    }
+
+    function setMood(m) {
+        db[currentDay].mood = m;
+        loadDay(currentDay);
+    }
+
+    function saveDay() {
+        const doneCount = habits.filter(h => db[currentDay].habits[h]).length;
+        db[currentDay].done = (doneCount === habits.length);
+        
+        localStorage.setItem('habitProDB', JSON.stringify(db));
+        
+        const status = document.getElementById('save-status');
+        status.style.display = 'block';
+        setTimeout(() => status.style.display = 'none', 2000);
+        
+        updateStats();
+        updateChart();
+        renderGrid();
+    }
+
+    function updateStats() {
+        const completed = Object.values(db).filter(d => d.done).length;
+        const percent = Math.round((completed/30)*100);
+        document.getElementById('bar').style.width = percent + '%';
+        document.getElementById('percent-text').innerText = percent + '% Selesai';
+        
+        let streak = 0;
+        for(let i=1; i<=30; i++) {
+            if(db[i]?.done) streak++; else break;
+        }
+        document.getElementById('streak-text').innerText = streak + ' Hari';
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('moodChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 30}, (_, i) => i + 1),
+                datasets: [{
+                    label: 'Mood',
+                    data: [],
+                    borderColor: '#6366f1',
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)'
+                }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false } } } }
+        });
+        updateChart();
+    }
+
+    function updateChart() {
+        const moodMap = { '😄': 5, '🙂': 4, '😐': 3, '😞': 2, '😡': 1 };
+        chart.data.datasets[0].data = Array.from({length: 30}, (_, i) => moodMap[db[i+1]?.mood] || 0);
+        chart.update();
+    }
+
+    function resetData() {
+        if(confirm('Reset semua data?')) { localStorage.removeItem('habitProDB'); location.reload(); }
+    }
+
+    init();
+</script>
+</body>
+</html>
